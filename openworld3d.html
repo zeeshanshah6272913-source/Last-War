@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Aakhri Jang 3D</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+body{overflow:hidden;touch-action:none;font:14px system-ui,sans-serif;color:#fff}
+#hud{position:fixed;top:8px;left:10px;text-shadow:0 1px 3px #000;line-height:1.6;pointer-events:none}
+#x{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;pointer-events:none}
+button{position:fixed;width:74px;height:74px;border:0;border-radius:50%;background:#e8b23acc;font-weight:700;touch-action:none}
+#fire{right:20px;bottom:40px}#car{right:105px;bottom:20px}#gun{right:20px;bottom:130px}
+</style>
+</head>
+<body>
+<div id="hud">Load ho raha hai… (pehli baar internet chahiye)</div><div id="x">+</div>
+<button id="fire">Fire</button><button id="car">Gaari</button><button id="gun">Gun badlo</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,$=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,500),ren=new T.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.appendChild(ren.domElement);
+function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=size;size();
+scene.background=new T.Color(0x87bfe8);scene.fog=new T.Fog(0x87bfe8,70,260);
+const sun=new T.DirectionalLight(0xffffff,.8);sun.position.set(40,80,20);const amb=new T.HemisphereLight(0xffffff,0x445533,.7);scene.add(sun,amb);
+const mats={},mat=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c}));
+const cube=new T.BoxGeometry(1,1,1),cone=new T.ConeGeometry(1,1,7);
+function box(p,w,h,d,c,x,y,z,geo){const m=new T.Mesh(geo||cube,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);p.add(m);return m}
+
+// zameen, darya, pul, sarak
+box(scene,400,1,400,0x5d8a43,0,-.5,0);
+box(scene,18,.1,400,0x2f7fb5,60,0,0);
+box(scene,400,.12,9,0x44484c,0,.02,0);box(scene,9,.13,400,0x44484c,-30,.02,0);
+for(let x=-195;x<200;x+=8)box(scene,3,.02,.4,0xf0e6b0,x,.1,0);
+const free=(x,z)=>Math.abs(z)>12&&Math.abs(x+30)>12&&Math.abs(x-60)>16;
+function spot(){let x,z;do{x=rnd(-190,190);z=rnd(-190,190)}while(!free(x,z));return[x,z]}
+const houses=[];
+for(let i=0;i<40;i++){const[x,z]=spot(),w=rnd(6,10),d=rnd(6,10);
+ box(scene,w,4,d,[0xd9c2a0,0xc98d6b,0xb8c4c9][i%3],x,2,z);
+ box(scene,w*.8,2.5,d*.8,0x8a3f30,x,5.2,z,cone).rotation.y=.75;
+ box(scene,1.4,2.4,.2,0x5a3a22,x,1.2,z+d/2);houses.push({x,z,w:w/2+.6,d:d/2+.6})}
+for(let i=0;i<300;i++){const[x,z]=spot();box(scene,.6,3,.6,0x6b4a2b,x,1.5,z);box(scene,rnd(1.5,2.5),rnd(4,7),2,0x2f6b32,x,5,z,cone)}
+for(let i=0;i<18;i++){const a=i/18*6.28;box(scene,rnd(30,55),rnd(25,60),40,0x6d7a66,Math.cos(a)*245,8,Math.sin(a)*245,cone)}
+const wall=(x,z)=>Math.abs(x)>198||Math.abs(z)>198||(Math.abs(x-60)<9&&Math.abs(z)>4.5)||houses.some(h=>Math.abs(x-h.x)<h.w&&Math.abs(z-h.z)<h.d);
+
+function man(shirt){const g=new T.Group();
+ box(g,.35,.9,.35,0x2e3440,-.22,.45,0);box(g,.35,.9,.35,0x2e3440,.22,.45,0);
+ box(g,.9,1,.5,shirt,0,1.4,0);box(g,.55,.55,.55,0xd9a066,0,2.2,0);box(g,.65,.25,.65,0x3d4a2a,0,2.55,0);
+ box(g,.6,.7,.3,0x4b5320,0,1.45,-.4);box(g,.15,.15,1.4,0x151515,.4,1.45,.6);scene.add(g);return g}
+function car(c,x,z){const g=new T.Group();box(g,2.4,.8,4.4,c,0,.9,0);box(g,2.2,.8,2.2,0x9fd0e8,0,1.7,-.3);box(g,2.3,.15,2.3,c,0,2.15,-.3);
+ for(const a of[-1.2,1.2])for(const b of[-1.4,1.4])box(g,.4,.9,.9,0x111111,a,.45,b);g.position.set(x,0,z);scene.add(g);return g}
+const cars=[car(0xc0392b,6,8),car(0x2e6fbd,-40,-30),car(0xe0a92e,30,3),car(0x333333,100,-3)];
+
+// naam, damage, delay, ammo
+const G=[['AKM',30,.1,120],['M416',26,.085,150],['UZI',15,.05,200],['Kar98k',90,1.3,25],['AWM',130,1.7,15],['S12K',70,.4,30],['M249',24,.075,300]];
+const loot=[];for(let i=0;i<35;i++){const[x,z]=spot(),k=i%G.length,m=box(scene,1.2,.3,.3,0xffd23f,x,.8,z);loot.push({m,k})}
+const P=man(0x3f8fc4);P.position.set(0,0,6);
+let hp=100,inv=[[0,90]],cur=0,drive=null,speed=0,yaw=0,cd=0,kills=0,time=0,firing=false,move=null,look=null,keys={};
+const bots=[];function addBot(){let x,z;do{[x,z]=spot()}while(Math.hypot(x-P.position.x,z-P.position.z)<50);const g=man(0xb5482f);g.position.set(x,0,z);bots.push({g,hp:100,cd:1})}
+for(let i=0;i<15;i++)addBot();
+const flash=box(scene,.5,.5,.5,0xffee88,0,-9,0);
+function near(){return cars.find(c=>c.position.distanceTo(P.position)<5)}
+function useCar(){if(drive){P.position.x+=Math.cos(yaw)*2.5;P.position.z-=Math.sin(yaw)*2.5;if(wall(P.position.x,P.position.z))P.position.copy(drive.position);drive=null;P.visible=true}else{drive=near();if(drive){P.visible=false;yaw=drive.rotation.y}}speed=0}
+function swap(){cur=(cur+1)%inv.length}
+function shoot(){const w=inv[cur],s=G[w[0]];if(cd>0||!w[1]||drive)return;w[1]--;cd=s[2];
+ const dx=Math.sin(yaw),dz=Math.cos(yaw);P.rotation.y=yaw;
+ flash.position.set(P.position.x+dx*1.5-dz*.4,1.45,P.position.z+dz*1.5+dx*.4);setTimeout(()=>flash.position.y=-9,50);
+ for(let d=1;d<90;d+=.7){const x=P.position.x+dx*d,z=P.position.z+dz*d;if(wall(x,z)&&Math.abs(x-60)>9)return;
+  const i=bots.findIndex(b=>Math.hypot(b.g.position.x-x,b.g.position.z-z)<1.2);
+  if(i>=0){const b=bots[i];b.hp-=s[1];if(b.hp<=0){scene.remove(b.g);bots.splice(i,1);kills++;addBot()}return}}}
+$('fire').onpointerdown=()=>firing=true;$('car').onpointerdown=useCar;$('gun').onpointerdown=swap;
+onpointerdown=e=>{if(e.target.tagName=='BUTTON')return;const t={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};if(e.clientX<innerWidth/2)move=t;else look=t};
+onpointermove=e=>{if(move&&e.pointerId==move.id){move.dx=(e.clientX-move.x)/50;move.dy=(e.clientY-move.y)/50}if(look&&e.pointerId==look.id){yaw-=(e.clientX-look.x)*.008;look.x=e.clientX}};
+onpointerup=onpointercancel=e=>{if(move&&move.id==e.pointerId)move=null;if(look&&look.id==e.pointerId)look=null;firing=false};
+onkeydown=e=>{const k=e.key.toLowerCase();keys[k]=1;if(k=='f')useCar();if(k=='q')swap()};onkeyup=e=>keys[e.key.toLowerCase()]=0;
+
+const clock=new T.Clock();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);time+=dt;cd-=dt;
+ let f=(keys.w?1:0)-(keys.s?1:0),r=(keys.d?1:0)-(keys.a?1:0);if(move){f=-move.dy;r=move.dx}
+ f=Math.max(-1,Math.min(1,f));r=Math.max(-1,Math.min(1,r));yaw+=((keys.arrowleft?1:0)-(keys.arrowright?1:0))*dt*2;
+ if(drive){speed+=(f*30-speed)*dt*1.5;yaw-=r*dt*1.8*Math.min(1,Math.abs(speed)/8)*Math.sign(speed);
+  const x=drive.position.x+Math.sin(yaw)*speed*dt,z=drive.position.z+Math.cos(yaw)*speed*dt;
+  if(wall(x,z))speed=0;else drive.position.set(x,0,z);drive.rotation.y=yaw;P.position.copy(drive.position)}
+ else{const x=P.position.x+(Math.sin(yaw)*f-Math.cos(yaw)*r)*9*dt,z=P.position.z+(Math.cos(yaw)*f+Math.sin(yaw)*r)*9*dt;
+  if(!wall(x,P.position.z))P.position.x=x;if(!wall(P.position.x,z))P.position.z=z;P.rotation.y=yaw}
+ if(firing||keys[' '])shoot();
+ for(const l of loot){l.m.rotation.y+=dt*2;if(l.m.visible&&!drive&&l.m.position.distanceTo(P.position)<2){const have=inv.find(w=>w[0]==l.k);if(have)have[1]+=G[l.k][3];else{inv.push([l.k,G[l.k][3]]);cur=inv.length-1}l.m.visible=false;setTimeout(()=>l.m.visible=true,30000)}}
+ for(const b of bots){const p=b.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz);b.cd-=dt;
+  if(d<40){b.g.rotation.y=Math.atan2(dx,dz);if(d>12){const x=p.x+dx/d*4*dt,z=p.z+dz/d*4*dt;if(!wall(x,z))p.set(x,0,z)}
+   if(d<25&&b.cd<=0){b.cd=1.2;if(Math.random()<(drive?.2:.45))hp-=6}}}
+ hp=Math.min(100,hp+dt);
+ if(hp<=0){hp=100;kills=0;drive=null;P.visible=true;P.position.set(0,0,6)}
+ const day=Math.max(.15,Math.sin(time/40+1));sun.intensity=day*.8;amb.intensity=.25+day*.5;scene.background.setHex(0x87bfe8).multiplyScalar(day);scene.fog.color.copy(scene.background);
+ const back=drive?13:7,side=drive?0:1.2,c=Math.cos(yaw),s=Math.sin(yaw);
+ cam.position.set(P.position.x-s*back-c*side,drive?6:4,P.position.z-c*back+s*side);
+ cam.lookAt(P.position.x+s*10-c*side,1.8,P.position.z+c*10+s*side);
+ const w=inv[cur];
+ $('hud').innerHTML=`Health: ${Math.ceil(hp)} | Kills: ${kills}<br>${G[w[0]][0]}: ${w[1]}${!drive&&near()?'<br>Gaari ka button dabayein':''}`;
+ ren.render(scene,cam)}
+loop();
+</script>
+</body>
+</html>
